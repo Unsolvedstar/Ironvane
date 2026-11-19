@@ -1,0 +1,5 @@
+# shell scripts must keep LF endings or they fail on Linux
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+Caddyfile* text eol=lf

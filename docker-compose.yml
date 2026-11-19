@@ -1,0 +1,71 @@
+# One stack per customer:  app (the engine + dashboard)  +  caddy (HTTPS front door).
+# Only caddy publishes ports; the app is reachable solely through it.
+#
+#   python scripts/make_env.py --customer acme --domain fleet.acme.com      # writes .env with fresh secrets
+#   docker compose up -d --build
+#
+# See DEPLOY.md for the full runbook (TLS options, backups, upgrades).
+
+name: ${FLEET_CUSTOMER:-ironvane}
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: ironvane:${FLEET_VERSION:-1.0}
+    restart: unless-stopped
+    environment:
+      FLEET_API_KEY: ${FLEET_API_KEY:?run scripts/make_env.py to create .env}
+      FLEET_ADMIN_PASSWORD: ${FLEET_ADMIN_PASSWORD:-}
+      FLEET_RETRAIN_HOURS: ${FLEET_RETRAIN_HOURS:-24}
+      FLEET_SESSION_HOURS: ${FLEET_SESSION_HOURS:-12}
+      FLEET_IDLE_MINUTES: ${FLEET_IDLE_MINUTES:-120}
+      FLEET_SCHEMA_FILE: ${FLEET_SCHEMA_FILE:-}
+      FLEET_TRUST_PROXY: "1"            # safe only because nothing but caddy can reach this container
+      FLEET_PROXY_SECRET: ${FLEET_PROXY_SECRET:-}       # set when Vercel (or another front end) proxies to this server
+      FLEET_PROXY_SECRET_PREVIOUS: ${FLEET_PROXY_SECRET_PREVIOUS:-}   # only during a secret rotation
+      FLEET_ALLOWED_ORIGINS: ${FLEET_ALLOWED_ORIGINS:-}  # that front end's public address, e.g. https://fleet.acme.com
+      FLEET_COOKIE_SECURE: "1"
+    volumes:
+      - fleet-data:/data                # database, users, audit log, backups
+      - ./import:/import:ro             # drop CSVs here to load historical data
+      - ./schemas:/app/schemas:ro       # custom sensor definitions (FLEET_SCHEMA_FILE=schemas/yours.json)
+    expose: ["8765"]
+    read_only: true                     # the image filesystem is immutable at runtime
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${FLEET_MEM_LIMIT:-2g}   # training holds the fleet's features in memory: raise for very large fleets
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${FLEET_HTTP_PORT:-80}:80"
+      - "${FLEET_HTTPS_PORT:-443}:443"
+    environment:
+      FLEET_DOMAIN: ${FLEET_DOMAIN:-localhost}
+    volumes:
+      - ${FLEET_CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ./deploy/certs:/certs:ro        # only used with deploy/Caddyfile.custom
+      - caddy-data:/data                # issued certificates: keep, or Let's Encrypt rate limits bite
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+
+volumes:
+  fleet-data:
+  caddy-data:
+  caddy-config:

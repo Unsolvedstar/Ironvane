@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironvane · Fleet Maintenance</title>
+<style>
+/* Theme: mining-app screens — warm brown ground, amber rounded bands, pill buttons, near-black frame */
+:root{--frame:#1e1a1b;--ground:#8a4a25;--card:#6f3a1c;--card2:#5a2e16;--line:#a8652f;--amber:#f7b52c;--amber2:#ffd36b;
+--ink:#3a1d0b;--tx:#fff3dc;--mut:#e3bf92;--ok:#5fa56a;--watch:#f7b52c;--high:#ff5a4d;--fail:#45291b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--frame);color:var(--tx);font:13px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;padding:14px}
+.app{max-width:1700px;margin:0 auto;background:radial-gradient(120% 90% at 20% 0%,#a05a2c 0,var(--ground) 55%,#7a3f1e 100%);border-radius:22px;border:1px solid #3a2a22;overflow:hidden}
+header{display:flex;align-items:center;gap:22px;padding:14px 22px;background:var(--amber);color:var(--ink);flex-wrap:wrap;border-radius:0 0 46% 46%/0 0 26px 26px;padding-bottom:22px}
+h1{font-size:17px;margin:0;letter-spacing:.1em;text-transform:uppercase;font-weight:800}h1 span{font-weight:500}
+.ctl{display:flex;align-items:center;gap:8px;font-weight:600}.ctl output{min-width:52px;font-variant-numeric:tabular-nums;font-weight:800}
+input[type=range]{accent-color:var(--ink);width:140px}
+.who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.who button{border:0;border-radius:999px;background:var(--card2);color:var(--tx);font:inherit;font-weight:800;padding:6px 14px;cursor:pointer}
+.who button:hover{background:#4a2411}.who button:focus-visible{outline:3px solid var(--card2);outline-offset:2px}
+.mstat{flex-basis:100%;font-size:12px;font-weight:600;margin-top:-8px;opacity:.85}
+.kpis{display:flex;gap:8px;margin-left:auto}.kpi{background:var(--card2);color:var(--tx);padding:6px 14px;border-radius:12px;text-align:center}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;color:var(--amber2)}.kpi span{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+main{display:grid;grid-template-columns:minmax(330px,1fr) minmax(360px,1.1fr) minmax(320px,.95fr);gap:16px;padding:16px 22px 22px}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-width:0;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+h2{display:inline-block;font-size:11px;margin:0 0 10px;background:var(--amber);color:var(--ink);padding:3px 12px;border-radius:999px;text-transform:uppercase;letter-spacing:.09em;font-weight:800}
+h3{font-size:11px;margin:12px 0 4px;color:var(--amber2);text-transform:uppercase;letter-spacing:.09em}
+table.mx{border-collapse:separate;border-spacing:3px;width:100%}.mx th{color:var(--mut);font-weight:600;font-size:11px;text-align:center}
+.mx td.t{color:var(--mut);font-variant-numeric:tabular-nums;width:60px}
+.cell{height:30px;border-radius:8px;text-align:center;vertical-align:middle;cursor:pointer;font-weight:700;font-size:12px;border:2px solid transparent;font-variant-numeric:tabular-nums}
+.cell.sel{border-color:#fff}.cell.failed{background:var(--fail);color:var(--mut);font-weight:400;font-size:10px;cursor:default}
+.mxwrap{max-height:76vh;overflow:auto}
+.legend{display:flex;gap:12px;color:var(--mut);font-size:11px;margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.sub{color:var(--mut);margin:4px 0 0;font-size:12px}.big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:20px;margin-bottom:10px;flex-wrap:wrap}.row div span{display:block;color:var(--mut);font-size:11px}
+svg{width:100%;display:block}svg text{fill:var(--mut);font-size:10px}
+.drv{display:grid;grid-template-columns:110px 1fr 56px;gap:6px;align-items:center;margin:3px 0;font-size:12px}
+.bar{height:8px;position:relative;background:var(--card2);border-radius:4px}.bar i{position:absolute;top:0;height:8px;border-radius:4px}
+.wo{border-left:5px solid var(--watch);border-radius:10px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--card2)}
+.wo.high{border-left-color:var(--high)}.wo:hover{background:#4a2411}.wo .h{display:flex;justify-content:space-between;font-weight:700}
+.wo .c{display:flex;justify-content:space-between;color:var(--mut);margin-top:3px}
+.tag{font-size:10px;padding:1px 8px;border-radius:999px;background:var(--amber);color:var(--ink);font-weight:800}
+.empty{color:var(--mut);padding:20px 0;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.stat{background:var(--card2);border-radius:12px;padding:8px 10px}.stat span{display:block;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.stat b{font-size:16px;font-variant-numeric:tabular-nums}.stat em{font-style:normal;color:var(--mut);font-size:11px}
+.verdict{border-radius:12px;padding:8px 12px;font-weight:700;background:var(--card2);border-left:5px solid var(--ok)}
+.verdict.warn{border-left-color:var(--watch)}.verdict.bad{border-left-color:var(--high)}
+.lg{display:flex;gap:14px;font-size:11px;color:var(--mut);margin:2px 0 4px}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+</style></head><body><div class="app">
+<header>
+ <h1>Ironvane <span>Fleet Maintenance</span></h1>
+ <label class="ctl">Planning window <input id="h" type="range" min="50" max="1000" step="50" value="250"><output id="hv"></output></label>
+ <label class="ctl">Watch ≥ <input id="tw" type="range" min="1" max="40" value="8"><output id="twv"></output></label>
+ <label class="ctl">Act ≥ <input id="th" type="range" min="5" max="90" value="25"><output id="thv"></output></label>
+ <div class="kpis" id="kpis"></div>
+ <div id="who" class="who"></div>
+ <div id="mstat" class="mstat"></div>
+</header>
+<main>
+ <div class="col"><section><h2>Fleet board · P(failure within window)</h2><div class="mxwrap"><table class="mx" id="mx"></table></div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>OK</span><span><i style="background:var(--watch)"></i>Watch</span><span><i style="background:var(--high)"></i>Act</span><span><i style="background:var(--fail)"></i>Already failed</span></div></section></div>
+ <div class="col"><section id="detail"><div class="empty">Select a component on the fleet board or work queue.</div></section></div>
+ <div class="col">
+  <section><h2>Work queue · by truck</h2><div id="queue"></div></section>
+  <section><h2>Can you trust these %?</h2><div id="cal"><div class="empty">Checking…</div></div></section>
+ </div>
+</main></div>
+<script>
+const $=s=>document.querySelector(s);let COMPS=[];const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm=c=>esc(String(c).replace(/_/g," ").replace(/^./,x=>x.toUpperCase()));const NAME=new Proxy({},{get:(_,c)=>nm(c)});
+async function api(url,o){const r=await fetch(url,{credentials:"same-origin",...o});if(r.status===401){location.replace("/login");return new Promise(()=>{})}return r}   // leave: nothing after this should run
+let me=null;
+async function loadWho(){
+  me=await (await api("/api/me")).json();
+  $("#who").innerHTML=`<span>${esc(me.username)} · ${esc(me.role)}</span>`+(me.role==="admin"?`<button id="rt" title="Retrain the model on the latest data">Retrain</button>`:"")+`<button id="so">Sign out</button>`;
+  $("#so").onclick=async()=>{try{await fetch("/api/logout",{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"fleet"}})}finally{location.replace("/login")}};
+  if($("#rt"))$("#rt").onclick=async()=>{$("#rt").disabled=true;await api("/api/retrain",{method:"POST",headers:{"X-Requested-With":"fleet"}});setTimeout(()=>{load();$("#rt").disabled=false},1500)};
+}
+let fleet=[],sel=null,cfg=null,tw=.08,th=.25,calTimer=null;
+const pct=p=>p==null?"–":(p*100).toFixed(p<.1?1:0)+"%";
+const lvl=p=>p>=th?"high":p>=tw?"watch":"ok";
+const col=l=>({ok:"var(--ok)",watch:"var(--watch)",high:"var(--high)"})[l];
+function shade(p){const l=lvl(p),a=l==="ok"?.35+Math.min(p/tw,1)*.3:.7+Math.min(p,1)*.3;
+  const rgb={ok:"95,165,106",watch:"247,181,44",high:"255,90,77"}[l];return `background:rgba(${rgb},${a.toFixed(2)});color:${l==="ok"?"#fff3dc":"#2a1408"}`}
+async function load(){
+  const first=!cfg;cfg=await (await api("/api/model")).json();
+  if(first){const hs=cfg.schema.horizons,r=$("#h");r.min=hs[0];r.max=hs.at(-1);r.step=hs[1]-hs[0];r.value=cfg.schema.default_horizon}
+  const h=$("#h").value;$("#hv").textContent=h+" h";
+  const S=cfg.status,D=cfg.data;
+  $("#mstat").textContent=S.state==="ready"?`Model trained ${S.trained_at} · ${D.units} component lives · ${D.failed} failures · ${D.replaced} preventive swaps · ${D.readings.toLocaleString()} readings`:S.message||S.state;
+  fleet=await (await api("/api/fleet?h="+h)).json();COMPS=[...new Set(fleet.map(u=>u.component))].sort();
+  if(!sel&&location.hash.length>1)sel=decodeURIComponent(location.hash.slice(1));
+  render();if(sel)detail(sel);loadCal();
+  if(S.state==="training"){clearTimeout(window.__rt);window.__rt=setTimeout(load,4000)}
+}
+function render(){
+  $("#twv").textContent=tw*100+"%";$("#thv").textContent=th*100+"%";
+  const live=fleet.filter(u=>!u.failed&&u.p!=null),hi=live.filter(u=>u.p>=th),wa=live.filter(u=>u.p>=tw&&u.p<th);
+  const exp=live.reduce((s,u)=>s+u.p,0);
+  $("#kpis").innerHTML=[[hi.length,"Act"],[wa.length,"Watch"],[exp.toFixed(1),"Expected failures"],[new Set(hi.concat(wa).map(u=>u.truck)).size,"Trucks affected"]]
+   .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+  const trucks=[...new Set(fleet.map(u=>u.truck))].sort();
+  const risk=t=>Math.max(0,...fleet.filter(u=>u.truck===t&&!u.failed&&u.p!=null).map(u=>u.p));
+  trucks.sort((a,b)=>risk(b)-risk(a));
+  $("#mx").innerHTML="<tr><th></th>"+COMPS.map(c=>`<th>${NAME[c]}</th>`).join("")+"</tr>"+trucks.map(t=>
+   `<tr><td class="t">${esc(t)}</td>`+COMPS.map(c=>{const u=fleet.find(x=>x.truck===t&&x.component===c);
+    return !u ? `<td class="cell failed">–</td>` : u.failed?`<td class="cell failed">${u.status==='replaced'?'replaced':'failed'} @ ${Math.round(u.hours)}h</td>`
+     :u.p==null?`<td class="cell failed">${esc(u.note||'no model')}</td>`:`<td class="cell ${sel===u.id?"sel":""}" style="${shade(u.p)}" data-id="${esc(u.id)}">${pct(u.p)}</td>`}).join("")+"</tr>").join("");
+  document.querySelectorAll(".cell[data-id]").forEach(e=>e.onclick=()=>detail(e.dataset.id));
+  // work queue grouped by truck: one visit fixes everything flagged
+  const flagged=live.filter(u=>u.p>=tw),g={};flagged.forEach(u=>(g[u.truck]??=[]).push(u));
+  const q=Object.entries(g).map(([t,us])=>({t,us:us.sort((a,b)=>b.p-a.p),m:Math.max(...us.map(u=>u.p))})).sort((a,b)=>b.m-a.m);
+  $("#queue").innerHTML=q.length?q.map(({t,us,m})=>`<div class="wo ${m>=th?"high":""}" data-id="${esc(us[0].id)}">
+   <div class="h"><span>${esc(t)}</span>${us.length>1?`<span class="tag">BUNDLE ${us.length}</span>`:""}</div>`+
+   us.map(u=>`<div class="c"><span>${NAME[u.component]}</span><span>${pct(u.p)} · RUL≈${Math.round(u.rul)} h</span></div>`).join("")+"</div>").join("")
+   :`<div class="empty">Nothing flagged in this window.</div>`;
+  document.querySelectorAll(".wo").forEach(e=>e.onclick=()=>detail(e.dataset.id));
+}
+/* ---- calibration panel: reliability diagram, predicted vs. observed, cross-validated by truck ---- */
+async function loadCal(){
+  clearTimeout(calTimer);
+  const d=await (await api("/api/calibration?h="+$("#h").value)).json();
+  if(!d.ready){const busy=["training","untrained"].includes(d.state);$("#cal").innerHTML=`<div class="empty">${busy?"Validating predictions against held-out trucks…<br>(runs after each training)":"No validation yet: "+esc(cfg.status.message||d.state)}</div>`;if(busy)calTimer=setTimeout(loadCal,4000);return}
+  const pts=(b)=>b.bins.filter(r=>r.n>=15&&r.predicted>=.02),R=pts(d.raw),C=pts(d.cal);
+  const all=[...R,...C],M=Math.min(1,Math.max(.1,Math.ceil(Math.max(0,...all.map(r=>Math.max(r.predicted,r.observed)))*10)/10));
+  const W=360,H=250,L=36,B=30,T=8,Rr=10,X=v=>L+v/M*(W-L-Rr),Y=v=>H-B-v/M*(H-B-T);
+  const ticks=[0,.25,.5,.75,1].map(f=>f*M);
+  const line=(arr,c,fill)=>`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${arr.map(r=>X(r.predicted)+","+Y(r.observed)).join(" ")}"/>`+
+    arr.map(r=>`<circle cx="${X(r.predicted)}" cy="${Y(r.observed)}" r="${Math.min(10,3+Math.sqrt(r.n)/5)}" fill="${fill?c:"none"}" stroke="${c}" stroke-width="2" fill-opacity=".9"><title>predicted ${pct(r.predicted)} → observed ${pct(r.observed)} (n=${r.n})</title></circle>`).join("");
+  const fs=(k)=>d[k].summary,rawE=fs("raw").ece_flagged,calE=fs("cal").ece_flagged,calB=fs("cal").bias;
+  const pp=v=>v==null?"–":(v*100).toFixed(1)+" pts";
+  const state=calE==null?["warn","Not enough flagged units to judge at this window."]:
+    Math.abs(calB)<.05&&calE<.07?["","Well calibrated: flagged-unit percentages are within about "+(calE*100).toFixed(0)+" points of what actually happened."]:
+    calE<.12?["warn","Roughly calibrated, but off by about "+(calE*100).toFixed(0)+" points. "+(calB<0?"Leans low: real risk is a bit higher.":"Leans high: real risk is a bit lower.")]:
+    ["bad","Poorly calibrated at this window; use the colours for ranking only."];
+  $("#cal").innerHTML=`<div class="lg"><span><i style="border:2px solid var(--mut)"></i>Raw model</span><span><i style="background:var(--amber)"></i>As shown on board</span><span>— perfect</span></div>
+  <svg viewBox="0 0 ${W} ${H}">`+ticks.map(t=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#8d5026"/><text x="${L-4}" y="${Y(t)+3}" text-anchor="end">${Math.round(t*100)}%</text><text x="${X(t)}" y="${H-B+13}" text-anchor="middle">${Math.round(t*100)}%</text>`).join("")+
+   `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(M)}" y2="${Y(M)}" stroke="#fff3dc" stroke-dasharray="4 4" opacity=".7"/>
+   <text x="${(L+W)/2}" y="${H-4}" text-anchor="middle">Predicted failure chance</text>
+   <text transform="translate(9 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">Actually failed</text>`+
+   line(R,"#e3bf92",false)+line(C,"#f7b52c",true)+`</svg>
+  <div class="stats"><div class="stat"><span>Typical error, flagged units</span><b>${pp(calE)}</b><br><em>raw model: ${pp(rawE)}</em></div>
+   <div class="stat"><span>Direction</span><b>${calB==null?"–":calB<0?"under-predicts":"over-predicts"}</b><br><em>${pp(calB==null?null:Math.abs(calB))} on average</em></div></div>
+  <div class="verdict ${state[0]}">${state[1]}</div>
+  <div class="sub">Window ${d.h} h · tested on trucks the model never saw (4-fold) · ${d.n.toLocaleString()} snapshots. Bubble size = number of snapshots; bins under 15 omitted.</div>`;
+}
+function spark(x,y,label,unit,c,fmt=1){
+  const W=420,H=70,p=24,v=y.filter(a=>a!=null);if(v.length<2)return "";const mn=Math.min(...v),mx=Math.max(...v),x0=x[0],x1=x.at(-1)||x0+1,
+  X=i=>p+(x[i]-x0)/((x1-x0)||1)*(W-p-4),Y=a=>H-6-(a-mn)/((mx-mn)||1)*(H-18);
+  return `<svg viewBox="0 0 ${W} ${H}"><text x="2" y="10">${esc(label)}</text><text x="${W-4}" y="10" text-anchor="end" style="fill:${c}">${v.at(-1).toFixed(fmt)} ${esc(unit)}</text>
+  <polyline fill="none" stroke="${c}" stroke-width="1.5" points="${y.map((a,i)=>a==null?null:X(i)+","+Y(a)).filter(Boolean).join(" ")}"/></svg>`}
+function curve(d,h){
+  const W=420,H=170,L=34,B=20,T=8,tmax=d.curve.t.at(-1),X=t=>L+t/tmax*(W-L-6),Y=s=>T+(1-s)*(H-T-B);
+  const pts=d.curve.t.map((t,i)=>X(t)+","+Y(d.curve.s[i])).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}">`+[0,.5,1].map(s=>`<line x1="${L}" x2="${W-6}" y1="${Y(s)}" y2="${Y(s)}" stroke="#8d5026"/><text x="2" y="${Y(s)+3}">${s*100}%</text>`).join("")+
+   [0,1/3,2/3,1].map(f=>Math.round(f*tmax)).map(t=>`<text x="${X(t)}" y="${H-5}" text-anchor="${t===tmax?"end":"middle"}">${t}h</text>`).join("")+
+   `<polygon points="${X(0)},${Y(0)} ${pts} ${X(tmax)},${Y(0)}" fill="rgba(247,181,44,.18)"/><polyline fill="none" stroke="var(--amber)" stroke-width="2.5" points="${pts}"/>
+   <line x1="${X(Math.min(h,tmax))}" x2="${X(Math.min(h,tmax))}" y1="${T}" y2="${H-B}" stroke="#fff3dc" stroke-dasharray="3 3"/><text x="${X(Math.min(h,tmax))+4}" y="${T+10}" style="fill:#fff3dc">window ${h}h</text></svg>`}
+async function detail(id){
+  sel=id;render();const h=+$("#h").value,d=await (await api(`/api/unit?id=${encodeURIComponent(id)}&h=${h}`)).json(),l=lvl(d.p),truck=d.truck,comp=d.component;
+  const mxe=Math.max(...d.drivers.map(x=>Math.abs(x.effect)),.01);
+  $("#detail").innerHTML=`<h2>${esc(truck)} · ${NAME[comp]}</h2>
+  <div class="row"><div><span>P(fail in ${h} h)</span><div class="big" style="color:${l==="ok"?"var(--tx)":col(l)}">${pct(d.p)}</div></div>
+   <div><span>Median remaining life</span><div class="big">${Math.round(d.rul)} h</div></div><div><span>Component age</span><div class="big">${Math.round(d.age)} h</div></div></div>
+  ${(d.warnings||[]).map(w=>`<div class="verdict warn" style="margin-bottom:8px">${esc(w)}</div>`).join("")}
+  <h3>Survival from now (calibrated to observed failure rates)</h3>${curve(d,h)}
+  <h3>Recent telemetry</h3>
+  ${d.series.map((q,i)=>spark(q.h,q.v,q.name,q.unit,["#8fd3ff","#ff9a85","#b7e07a"][i],q.unit?1:2)).join("")}
+  <h3>What is moving this unit's life vs. typical</h3>`+d.drivers.map(x=>{
+   const w=Math.abs(x.effect)/mxe*50,neg=x.effect<0;
+   return `<div class="drv"><span>${esc(x.name)}${x.estimated?" <i title='estimated from other sensors'>(est.)</i>":""}</span><div class="bar"><i style="left:${neg?50-w:50}%;width:${w}%;background:${neg?"var(--high)":"var(--ok)"}"></i></div><span>${neg?"−":"+"}${Math.abs(Math.exp(x.effect)-1)*100|0}%</span></div>`}).join("")+
+  `<div class="sub">Red = shortens expected life. Effects are correlated, read as a guide not a cause.</div>`;
+}
+$("#h").oninput=load;
+$("#tw").oninput=e=>{tw=e.target.value/100;render()};$("#th").oninput=e=>{th=e.target.value/100;render()};
+loadWho().then(load);
+</script></body></html>

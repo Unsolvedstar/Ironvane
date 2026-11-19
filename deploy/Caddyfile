@@ -1,0 +1,23 @@
+# Public domain: Caddy obtains and renews a Let's Encrypt certificate by itself.
+# Needs: DNS for FLEET_DOMAIN pointing at this host, and ports 80 + 443 reachable from the internet.
+# Optional: to receive Let's Encrypt expiry notices add a global block at the top:  { email ops@example.com }
+
+{$FLEET_DOMAIN:localhost} {
+	encode zstd gzip
+	request_body {
+		max_size 100MB
+	}
+	header -Server
+	reverse_proxy app:8765 {
+		# overwrite, never append, what a client claims about itself: lockouts rely on the real address
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

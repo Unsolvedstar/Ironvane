@@ -1,0 +1,26 @@
+# Private network / no public DNS: Caddy issues certificates from its own CA ("tls internal").
+# Browsers will warn until the customer installs Caddy's root certificate (see DEPLOY.md), or use
+# Caddyfile.custom with the customer's own certificate instead.
+{
+	skip_install_trust
+}
+
+{$FLEET_DOMAIN:localhost} {
+	tls internal
+	encode zstd gzip
+	request_body {
+		max_size 100MB
+	}
+	header -Server
+	reverse_proxy app:8765 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

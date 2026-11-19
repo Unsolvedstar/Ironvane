@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Ironvane</title>
+<style>
+:root{--frame:#1e1a1b;--ground:#8a4a25;--card:#6f3a1c;--card2:#5a2e16;--line:#a8652f;--amber:#f7b52c;--ink:#3a1d0b;--tx:#fff3dc;--mut:#e3bf92;--high:#ff7a6b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--frame);color:var(--tx);font:14px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;padding:16px}
+.app{width:100%;max-width:420px;background:radial-gradient(120% 90% at 20% 0%,#a05a2c 0,var(--ground) 55%,#7a3f1e 100%);border-radius:22px;border:1px solid #3a2a22;overflow:hidden}
+header{background:var(--amber);color:var(--ink);padding:18px 24px 26px;border-radius:0 0 46% 46%/0 0 26px 26px}
+h1{margin:0;font-size:17px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}h1 span{font-weight:500}
+header p{margin:4px 0 0;font-weight:600;opacity:.85}
+form{margin:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+label{display:block;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--amber);margin:0 0 5px}
+input{width:100%;padding:11px 12px;border-radius:12px;border:2px solid transparent;background:var(--card2);color:var(--tx);font:inherit;margin-bottom:14px}
+input:focus{outline:none;border-color:var(--amber)}
+button{width:100%;padding:12px;border:0;border-radius:999px;background:var(--amber);color:var(--ink);font:inherit;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}button:focus-visible{outline:3px solid #fff}
+#err{min-height:20px;margin:0 0 12px;color:var(--high);font-weight:700}
+.note{margin:0 18px 18px;color:var(--mut);font-size:12px;text-align:center}
+</style></head><body>
+<div class="app">
+ <header><h1>Ironvane <span>Fleet Maintenance</span></h1><p>Sign in to view the fleet</p></header>
+ <form id="f" autocomplete="on" novalidate>
+  <label for="u">Username</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+  <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <div id="err" role="alert" aria-live="polite"></div>
+  <button id="go" type="submit">Sign in</button>
+ </form>
+ <p class="note">Access is logged. Ask your administrator for an account.</p>
+</div>
+<script>
+const f=document.getElementById("f"),err=document.getElementById("err"),go=document.getElementById("go");
+f.addEventListener("submit",async e=>{
+  e.preventDefault();err.textContent="";
+  const username=f.username.value.trim(),password=f.password.value;
+  if(!username||!password){err.textContent="Enter your username and password.";return}
+  go.disabled=true;go.textContent="Signing in…";
+  try{
+    const r=await fetch("/api/login",{method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json","X-Requested-With":"fleet"},body:JSON.stringify({username,password})});
+    if(r.ok){location.replace("/");return}
+    const d=await r.json().catch(()=>({}));
+    err.textContent=r.status===429?(d.detail||"Too many attempts. Try again later."):r.status===401?"Invalid username or password.":"Sign-in failed. Please try again.";
+    f.password.value="";f.password.focus();
+  }catch(_){err.textContent="Cannot reach the server."}
+  go.disabled=false;go.textContent="Sign in";
+});
+</script></body></html>

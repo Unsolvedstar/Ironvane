@@ -1,0 +1,20 @@
+# Customer-supplied certificate: put fullchain.pem and privkey.pem in deploy/certs/ .
+{$FLEET_DOMAIN:localhost} {
+	tls /certs/fullchain.pem /certs/privkey.pem
+	encode zstd gzip
+	request_body {
+		max_size 100MB
+	}
+	header -Server
+	reverse_proxy app:8765 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

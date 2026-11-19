@@ -1,0 +1,22 @@
+# secrets and per-customer files: never commit
+.env
+*.env
+vercel/vercel.json
+deploy/certs/*.pem
+deploy/certs/*.key
+backups/
+data/
+import/*.csv
+
+# generated
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+*.log
+.vscode/
+.idea/
+fleet_risk_report.csv
