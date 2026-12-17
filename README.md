@@ -2,6 +2,8 @@
 
 Predictive maintenance for haul truck fleets.
 
+**Live demo:** https://ironvane.vercel.app (simulated fleet, read-only, no login)
+
 Survival analysis (Weibull accelerated-failure-time model + per-horizon probability calibration) on
 haul-truck telemetry. For every installed component it answers: **what is the chance it fails in the
 next N hours, and how many hours of life are likely left?** Includes a dashboard, an authenticated
@@ -53,8 +55,13 @@ verified).
 door with the Docker backend behind it: `make_env.py --front vercel --public-origin https://fleet.acme.com`. See
 `DEPLOY.md` ("Putting Vercel in front") and `scripts/smoke_test.py`.
 
+**The live demo** is a static copy of the dashboard. On every deploy Vercel runs `scripts/build_demo.py` (configured in
+`vercel.json`), which simulates a fleet, trains the real model on it and saves the read API's answers as files. It has no
+login, database or ingestion, and never reads `data/`. Build it locally with `python scripts/build_demo.py`, then
+`python -m http.server -d dist/demo`.
+
 ## What was tested, and what it showed
-Run `python -m pytest tests` (217 tests) and read `reports/validation_report.md`
+Run `python -m pytest tests` (221 tests) and read `reports/validation_report.md`
 (regenerate with `python scripts/rigorous_validation.py`, about 2 minutes).
 
 | Check | Result |

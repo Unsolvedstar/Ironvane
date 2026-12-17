@@ -48,6 +48,9 @@ docker compose ps                        # app must show "healthy"
 | `custom` | the customer's certificate files | Renewal is the customer's job; replace the files and `docker compose restart caddy` |
 
 ## Putting Vercel in front (optional)
+(The `vercel.json` in the project root is something else: it publishes the public demo, a static page with simulated data.
+Customer projects use the `vercel/` folder described here.)
+
 This server cannot run **on** Vercel: Vercel Functions are stateless with no persistent disk (Vercel's own guide says
 SQLite is not supported there), and background work such as our model training can be cut off when an instance stops
 ([Vercel on SQLite](https://vercel.com/guides/is-sqlite-supported-in-vercel)). So Vercel is the **front door** and the
